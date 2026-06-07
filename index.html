@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مولّد الحسابات الذكي</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-main: #000000;
+            --bg-app: #0d1117;
+            --card-bg: #161b22;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #ffffff;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .en-text {
+            font-family: 'Roboto', sans-serif;
+            direction: ltr;
+            display: inline-block;
+        }
+
+        /* App Container */
+        #app-container {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--bg-app);
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        /* Header */
+        header {
+            background-color: var(--card-bg);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        header .material-icons-round {
+            color: var(--primary);
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 15px;
+            padding-bottom: 80px; /* Space for bottom nav */
+            overflow-y: auto;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* IP Radar Section */
+        .ip-status-box {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            border: 1px solid var(--border-color);
+        }
+        
+        .ip-status-box.new { box-shadow: 0 0 10px rgba(16, 185, 129, 0.3); border-color: var(--success); }
+        .ip-status-box.repeated { box-shadow: 0 0 10px rgba(245, 158, 11, 0.3); border-color: var(--warning); }
+        .ip-status-box.same { box-shadow: 0 0 10px rgba(239, 68, 68, 0.3); border-color: var(--error); }
+
+        .ip-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+        .ip-value { font-size: 22px; font-weight: 700; margin-bottom: 10px; letter-spacing: 1px;}
+        
+        .ip-history-list {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            text-align: right;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: opacity 0.2s;
+        }
+        .btn:active { opacity: 0.8; }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-outline { background-color: transparent; border: 1px solid var(--primary); color: var(--primary); }
+
+        /* Data List */
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .data-row:last-child { border-bottom: none; }
+        
+        .data-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            flex: 1;
+        }
+        
+        .data-value {
+            font-size: 14px;
+            font-weight: 600;
+            flex: 2;
+            text-align: left;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: var(--text-main);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        .copy-btn .material-icons-round { font-size: 16px; }
+
+        /* Database Cards */
+        .db-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+        
+        .db-header {
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .db-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .db-email { font-size: 14px; font-weight: 700; }
+        .db-date { font-size: 11px; color: var(--text-muted); }
+        
+        .db-actions { display: flex; gap: 8px; align-items: center;}
+        
+        .btn-icon {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 5px;
+        }
+        .btn-icon.delete { color: var(--error); }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            padding: 0 15px 10px;
+        }
+        
+        .status-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 6px 0;
+            border-radius: 6px;
+            font-size: 11px;
+            font-family: 'Cairo', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .status-btn.active.working { background: rgba(16, 185, 129, 0.1); color: var(--success); border-color: var(--success); box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); }
+        .status-btn.active.banned { background: rgba(239, 68, 68, 0.1); color: var(--error); border-color: var(--error); box-shadow: 0 0 8px rgba(239, 68, 68, 0.4); }
+        .status-btn.active.used { background: rgba(59, 130, 246, 0.1); color: var(--primary); border-color: var(--primary); box-shadow: 0 0 8px rgba(59, 130, 246, 0.4); }
+        .status-btn.active.unused { background: #30363d; color: var(--text-main); border-color: #8b949e; }
+
+        .expand-btn {
+            width: 100%;
+            background: rgba(255,255,255,0.02);
+            border: none;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 5px;
+            cursor: pointer;
+        }
+
+        .db-details {
+            display: none;
+            padding: 0 15px 15px;
+            border-top: 1px solid var(--border-color);
+            background: rgba(0,0,0,0.2);
+        }
+
+        /* Bottom Nav */
+        nav {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background-color: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            height: 65px;
+            z-index: 100;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .nav-item span.material-icons-round { font-size: 24px; margin-bottom: 2px;}
+        .nav-item span.label { font-size: 12px; font-weight: 600;}
+        
+        .nav-item.active { color: var(--primary); }
+
+        /* Toasts */
+        #toast-container {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast {
+            background-color: rgba(22, 27, 34, 0.95);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            animation: slideUp 0.3s forwards, fadeOut 0.3s 1.7s forwards;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        /* Spacer */
+        .spacer { height: 15px; }
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>
+        <span class="material-icons-round">security</span>
+        <h1>مولّد الحسابات الذكي</h1>
+    </header>
+
+    <main>
+        <div id="tab-generator" class="tab-content active">
+            <div class="card">
+                <div id="ip-radar" class="ip-status-box">
+                    <div class="ip-title" id="ip-status-text">جاري فحص حالة الـ IP...</div>
+                    <div class="ip-value en-text" id="current-ip">...</div>
+                    <div class="ip-history-list">آخر 3 آيبيات: <br><span class="en-text" id="ip-history-display">لا يوجد</span></div>
+                </div>
+                <button class="btn btn-outline" onclick="checkIP()">
+                    <span class="material-icons-round">radar</span> فحص الـ IP
+                </button>
+            </div>
+
+            <div class="card" id="account-card">
+                </div>
+
+            <div class="spacer"></div>
+
+            <button class="btn btn-primary" style="margin-bottom: 10px;" onclick="generateSmartAccount()">
+                <span class="material-icons-round">autorenew</span> توليد ذكي جديد
+            </button>
+            <button class="btn btn-success" id="save-btn" onclick="saveToDatabase()">
+                <span class="material-icons-round">save</span> حفظ في قاعدة البيانات
+            </button>
+        </div>
+
+        <div id="tab-database" class="tab-content">
+            <div id="db-list">
+                </div>
+        </div>
+    </main>
+
+    <nav>
+        <div class="nav-item active" onclick="switchTab('generator')">
+            <span class="material-icons-round">person_add</span>
+            <span class="label">توليد حساب</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('database')">
+            <span class="material-icons-round">storage</span>
+            <span class="label">قاعدة البيانات</span>
+        </div>
+    </nav>
+
+    <div id="toast-container"></div>
+</div>
+
+<script>
+    // --- State & Variables ---
+    let currentIP = null;
+    let currentAccount = null;
+    
+    // Names Dictionary
+    const firstNames = ['John', 'Michael', 'David', 'James', 'Robert', 'Alex', 'Chris', 'Daniel', 'Matthew', 'Thomas'];
+    const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'];
+    const countries = [
+        { name: 'United States', code: '+1', length: 10 },
+        { name: 'United Kingdom', code: '+44', length: 10 },
+        { name: 'Canada', code: '+1', length: 10 },
+        { name: 'Australia', code: '+61', length: 9 }
+    ];
+    const browsers = ['Chrome Windows', 'Safari macOS', 'Firefox Linux', 'Edge Windows', 'Chrome Android'];
+    const resolutions = ['1920x1080', '1366x768', '1440x900', '1536x864', '390x844'];
+
+    // --- Initialization ---
+    document.addEventListener("DOMContentLoaded", () => {
+        checkIP();
+        generateSmartAccount();
+        renderDatabase();
+    });
+
+    // --- Tab Navigation ---
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+        
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        event.currentTarget.classList.add('active');
+        
+        if(tabName === 'database') renderDatabase();
+    }
+
+    // --- Toast Notification ---
+    function showToast(message) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            if(container.contains(toast)) container.removeChild(toast);
+        }, 2000);
+    }
+
+    // --- Forced Copy Command ---
+    function copyText(text) {
+        // Create hidden textarea for bypass
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        // Make it invisible but part of the document
+        textarea.style.position = 'fixed';
+        textarea.style.top = '0';
+        textarea.style.left = '0';
+        textarea.style.width = '2em';
+        textarea.style.height = '2em';
+        textarea.style.padding = '0';
+        textarea.style.border = 'none';
+        textarea.style.outline = 'none';
+        textarea.style.boxShadow = 'none';
+        textarea.style.background = 'transparent';
+        
+        document.body.appendChild(textarea);
+        textarea.select();
+        
+        try {
+            document.execCommand('copy');
+            showToast('تم النسخ بنجاح');
+        } catch (err) {
+            showToast('فشل النسخ!');
+        }
+        
+        document.body.removeChild(textarea);
+    }
+
+    // --- IP Radar Logic ---
+    async function checkIP() {
+        const statusText = document.getElementById('ip-status-text');
+        const ipDisplay = document.getElementById('current-ip');
+        const radarBox = document.getElementById('ip-radar');
+        const historyDisplay = document.getElementById('ip-history-display');
+        
+        statusText.textContent = "جاري الفحص...";
+        ipDisplay.textContent = "...";
+        radarBox.className = "ip-status-box";
+
+        try {
+            // Cache-Busting Timestamp
+            const timestamp = new Date().getTime();
+            const response = await fetch(`https://api.ipify.org?format=json&t=${timestamp}`);
+            const data = await response.json();
+            const newIP = data.ip;
+            
+            ipDisplay.textContent = newIP;
+            
+            // Get memory from localStorage
+            let ipMemory = JSON.parse(localStorage.getItem('app_ip_memory')) || [];
+            
+            if (currentIP === newIP) {
+                // Not changed since immediate last click
+                statusText.textContent = "الآيبي لم يتغير";
+                radarBox.classList.add('same');
+                statusText.style.color = "var(--error)";
+            } else if (ipMemory.includes(newIP)) {
+                // Changed, but used before in the last 50
+                statusText.textContent = "الآيبي متكرر ومستخدم سابقاً";
+                radarBox.classList.add('repeated');
+                statusText.style.color = "var(--warning)";
+            } else {
+                // Completely new
+                statusText.textContent = "آيبي جديد كلياً وآمن";
+                radarBox.classList.add('new');
+                statusText.style.color = "var(--success)";
+            }
+            
+            // Update Memory (Max 50)
+            if(currentIP !== newIP) {
+                if(!ipMemory.includes(newIP)) {
+                    ipMemory.unshift(newIP);
+                    if(ipMemory.length > 50) ipMemory.pop();
+                    localStorage.setItem('app_ip_memory', JSON.stringify(ipMemory));
+                }
+            }
+            
+            currentIP = newIP;
+            
+            // Show last 3
+            const last3 = ipMemory.slice(1, 4); // Exclude current if it's at index 0
+            historyDisplay.innerHTML = last3.length > 0 ? last3.join('<br>') : "لا يوجد سجل";
+            
+        } catch (error) {
+            statusText.textContent = "خطأ في الاتصال بالشبكة";
+            ipDisplay.textContent = "Error";
+        }
+    }
+
+    // --- Account Generation Logic ---
+    function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1) + min); }
+    
+    function generateSmartAccount() {
+        const fName = firstNames[randomInt(0, firstNames.length - 1)];
+        const lName = lastNames[randomInt(0, lastNames.length - 1)];
+        const bYear = randomInt(1988, 2004);
+        const country = countries[randomInt(0, countries.length - 1)];
+        
+        // Phone Generation
+        let phoneNum = "";
+        for(let i=0; i<country.length; i++) phoneNum += randomInt(0,9);
+        const fullPhone = `${country.code} ${phoneNum}`;
+        
+        // Email Generation (6 digits + variable)
+        const prefix = String(randomInt(100000, 999999));
+        const emailVars = [fName.toLowerCase(), lName.toLowerCase(), bYear];
+        const selectedVar = emailVars[randomInt(0, 2)];
+        const email = `${prefix}${selectedVar}@gmail.com`;
+        const recovery = `${fName.toLowerCase()}${bYear}@hotmail.com`;
+        
+        // Password (Word + Symbol + Numbers)
+        const symbols = ['@', '#', '$', '!', '*'];
+        const passWord = ['Shadow', 'Falcon', 'Nova', 'Cyber', 'Neon'][randomInt(0,4)];
+        const password = `${passWord}${symbols[randomInt(0,4)]}${randomInt(1000,9999)}`;
+        
+        // Fingerprint
+        const fingerprint = `${browsers[randomInt(0, browsers.length-1)]} - ${resolutions[randomInt(0, resolutions.length-1)]}`;
+
+        currentAccount = {
+            id: Date.now().toString(),
+            fName, lName,
+            dob: `0${randomInt(1,9)}/1${randomInt(0,2)}/${bYear}`,
+            country: country.name,
+            phone: fullPhone,
+            email, password, recovery, fingerprint,
+            status: 'unused' // default status
+        };
+
+        renderGeneratedCard();
+        document.getElementById('save-btn').disabled = false;
+        document.getElementById('save-btn').style.opacity = '1';
+    }
+
+    function renderGeneratedCard() {
+        const container = document.getElementById('account-card');
+        const dataMap = [
+            { label: 'الاسم الأول', val: currentAccount.fName },
+            { label: 'اسم العائلة', val: currentAccount.lName },
+            { label: 'المواليد', val: currentAccount.dob },
+            { label: 'البلد', val: currentAccount.country },
+            { label: 'رقم الهاتف', val: currentAccount.phone, en: true },
+            { label: 'الإيميل', val: currentAccount.email, en: true },
+            { label: 'كلمة المرور', val: currentAccount.password, en: true },
+            { label: 'بريد الاسترداد', val: currentAccount.recovery, en: true },
+            { label: 'بصمة الجهاز', val: currentAccount.fingerprint, en: true }
+        ];
+
+        let html = '';
+        dataMap.forEach(item => {
+            const valClass = item.en ? 'en-text data-value' : 'data-value';
+            html += `
+            <div class="data-row">
+                <div class="data-label">${item.label}</div>
+                <div class="${valClass}">${item.val}</div>
+                <button class="copy-btn" onclick="copyText('${item.val}')">
+                    <span class="material-icons-round">content_copy</span>
+                </button>
+            </div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    // --- Database Logic ---
+    function saveToDatabase() {
+        if(!currentAccount) return;
+        
+        let db = JSON.parse(localStorage.getItem('app_saved_accounts')) || [];
+        
+        // Add save date
+        const d = new Date();
+        currentAccount.saveDate = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} - ${d.getHours()}:${d.getMinutes()}`;
+        
+        db.unshift(currentAccount); // Add to top
+        localStorage.setItem('app_saved_accounts', JSON.stringify(db));
+        
+        showToast('تم حفظ الحساب بنجاح');
+        
+        // Disable save button to prevent duplicates
+        document.getElementById('save-btn').disabled = true;
+        document.getElementById('save-btn').style.opacity = '0.5';
+        
+        switchTab('database');
+    }
+
+    function renderDatabase() {
+        const container = document.getElementById('db-list');
+        let db = JSON.parse(localStorage.getItem('app_saved_accounts')) || [];
+        
+        if(db.length === 0) {
+            container.innerHTML = '<div style="text-align:center; padding: 40px; color: var(--text-muted);">لا توجد حسابات محفوظة</div>';
+            return;
+        }
+
+        let html = '';
+        db.forEach(acc => {
+            html += `
+            <div class="db-card" id="card-${acc.id}">
+                <div class="db-header">
+                    <div class="db-info">
+                        <div class="db-email en-text">${acc.email}</div>
+                        <div class="db-date">${acc.saveDate}</div>
+                    </div>
+                    <div class="db-actions">
+                        <button class="btn-icon delete" onclick="deleteAccount('${acc.id}')">
+                            <span class="material-icons-round">delete</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="status-grid">
+                    <div class="status-btn ${acc.status === 'working' ? 'active working' : ''}" onclick="updateStatus('${acc.id}', 'working')">شغال</div>
+                    <div class="status-btn ${acc.status === 'banned' ? 'active banned' : ''}" onclick="updateStatus('${acc.id}', 'banned')">محظور</div>
+                    <div class="status-btn ${acc.status === 'used' ? 'active used' : ''}" onclick="updateStatus('${acc.id}', 'used')">تم استخدامه</div>
+                    <div class="status-btn ${acc.status === 'unused' ? 'active unused' : ''}" onclick="updateStatus('${acc.id}', 'unused')">غير مستخدم</div>
+                </div>
+                
+                <button class="expand-btn" onclick="toggleDetails('${acc.id}')">
+                    <span class="material-icons-round" id="icon-${acc.id}">expand_more</span>
+                </button>
+                
+                <div class="db-details" id="details-${acc.id}">
+                    <div class="data-row">
+                        <div class="data-label">الباسورد</div>
+                        <div class="data-value en-text">${acc.password}</div>
+                        <button class="copy-btn" onclick="copyText('${acc.password}')"><span class="material-icons-round">content_copy</span></button>
+                    </div>
+                    <div class="data-row">
+                        <div class="data-label">الهاتف</div>
+                        <div class="data-value en-text">${acc.phone}</div>
+                        <button class="copy-btn" onclick="copyText('${acc.phone}')"><span class="material-icons-round">content_copy</span></button>
+                    </div>
+                    <div class="data-row">
+                        <div class="data-label">الاسترداد</div>
+                        <div class="data-value en-text">${acc.recovery}</div>
+                        <button class="copy-btn" onclick="copyText('${acc.recovery}')"><span class="material-icons-round">content_copy</span></button>
+                    </div>
+                    <div class="data-row">
+                        <div class="data-label">الاسم وتاريخ الميلاد</div>
+                        <div class="data-value">${acc.fName} ${acc.lName} | ${acc.dob}</div>
+                        <button class="copy-btn" onclick="copyText('${acc.fName} ${acc.lName} ${acc.dob}')"><span class="material-icons-round">content_copy</span></button>
+                    </div>
+                </div>
+            </div>`;
+        });
+        
+        container.innerHTML = html;
+    }
+
+    function toggleDetails(id) {
+        const details = document.getElementById(`details-${id}`);
+        const icon = document.getElementById(`icon-${id}`);
+        if(details.style.display === 'block') {
+            details.style.display = 'none';
+            icon.textContent = 'expand_more';
+        } else {
+            details.style.display = 'block';
+            icon.textContent = 'expand_less';
+        }
+    }
+
+    function updateStatus(id, newStatus) {
+        let db = JSON.parse(localStorage.getItem('app_saved_accounts')) || [];
+        const index = db.findIndex(acc => acc.id === id);
+        if(index !== -1) {
+            db[index].status = newStatus;
+            localStorage.setItem('app_saved_accounts', JSON.stringify(db));
+            renderDatabase(); // Re-render to update neon colors
+        }
+    }
+
+    function deleteAccount(id) {
+        if(confirm('هل أنت متأكد من حذف هذا الحساب نهائياً؟')) {
+            let db = JSON.parse(localStorage.getItem('app_saved_accounts')) || [];
+            db = db.filter(acc => acc.id !== id);
+            localStorage.setItem('app_saved_accounts', JSON.stringify(db));
+            showToast('تم حذف الحساب');
+            renderDatabase();
+        }
+    }
+</script>
+
+</body>
+</html>
